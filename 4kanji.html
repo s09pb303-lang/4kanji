@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マイケル漢字道場〜小４ 総復習編〜</title>
+    <style>
+        :root { --primary: #4CAF50; --secondary: #2196F3; --error: #F44336; --dojo-black: #1A1A1A; }
+        body { font-family: 'Hiragino Kaku Gothic ProN', sans-serif; background-color: #f8f8f8; margin: 0; display: flex; flex-direction: column; align-items: center; user-select: none; }
+        .dojo-title { font-family: 'Kanteiryu', 'HG勘亭流', 'Yu Mincho', serif; font-weight: 900; color: var(--dojo-black); font-size: 56px; margin: 10px 0; text-align: center; line-height: 1.1; letter-spacing: -4px; transform: scaleY(1.1); padding: 10px; }
+        .sub-title { font-family: sans-serif; font-size: 22px; font-weight: bold; color: #333; letter-spacing: 1px; display: block; margin-top: 5px; transform: scaleY(0.9); }
+        #game-container { position: relative; width: 95%; max-width: 700px; background: white; margin-top: 5px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); padding: 50px 20px 20px 20px; text-align: center; display: none; }
+        .home-back-btn { position: absolute; top: 15px; left: 15px; background: #eee; color: #666; border: none; padding: 5px 12px; font-size: 14px; border-radius: 5px; cursor: pointer; }
+        #header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 0 10px; }
+        #timer { font-size: 28px; font-weight: bold; color: var(--error); background: #FFEBEE; padding: 4px 15px; border-radius: 50px; }
+        #stats { font-size: 16px; font-weight: bold; color: #555; }
+        
+        #question-display { 
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: #FFF9C4; border: 2px solid #FBC02D; border-radius: 15px; 
+            padding: 20px; margin: 15px 0; min-height: 120px;
+        }
+        #question-text { font-size: 36px; font-weight: 900; color: #333; line-height: 1.4; }
+        #question-type { font-size: 16px; color: #d32f2f; font-weight: bold; margin-bottom: 10px; border: 1px solid #d32f2f; padding: 2px 10px; border-radius: 20px; background: white;}
+
+        #choices-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+        .choice-btn { background-color: var(--secondary); color: white; border: none; padding: 15px; font-size: 22px; font-weight: bold; border-radius: 10px; cursor: pointer; box-shadow: 0 4px #1976D2; transition: transform 0.1s; }
+        .choice-btn:active { transform: translateY(4px); box-shadow: none; }
+        .choice-btn.wrong { background-color: #BDBDBD; box-shadow: 0 4px #9E9E9E; }
+        #start-screen, #result-screen { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: white; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+        .course-btns { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 30px; }
+        .big-btn { padding: 20px 40px; font-size: 24px; font-weight: bold; background: var(--primary); color: white; border: none; border-radius: 50px; box-shadow: 0 6px #388E3C; cursor: pointer; }
+        #result-screen { display: none; padding: 20px; text-align: center; overflow-y: auto; }
+        .comment-box { background: #f0f7ff; padding: 20px; border-radius: 15px; margin: 20px 0; font-size: 20px; line-height: 1.6; color: #1a3a5a; border: 1px solid #d0e0f0; max-width: 550px; display: inline-block; text-align: left;}
+    </style>
+</head>
+<body>
+    <div id="start-screen">
+        <h1 class="dojo-title">マイケル漢字道場<br><span class="sub-title" id="app-subtitle">〜小４ 総復習編〜</span></h1>
+        <p style="font-size: 20px; color: #666;">コースをえらんで修行開始！</p>
+        <div class="course-btns">
+            <button class="big-btn" onclick="startGame(1)">1分コース</button>
+            <button class="big-btn" onclick="startGame(3)">3分コース</button>
+            <button class="big-btn" onclick="startGame(5)">5分コース</button>
+            <button class="big-btn" onclick="startGame(10)">10分コース</button>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <button class="home-back-btn" onclick="if(confirm('修行を中断して、最初の画面にもどりますか？')) location.reload();">× やめる</button>
+        <div id="header">
+            <div id="stats">正解: <span id="correct-count">0</span> | ミス: <span id="incorrect-count">0</span></div>
+            <div id="timer">--:--</div>
+        </div>
+        
+        <div id="question-display">
+            <div id="question-type"></div>
+            <div id="question-text">READY?</div>
+        </div>
+        
+        <div id="choices-grid"></div>
+        <div id="feedback" style="margin-top: 10px; height: 30px; font-size: 20px; font-weight: bold;"></div>
+    </div>
+
+    <div id="result-screen">
+        <div style="font-size: 20px; color: #666; font-weight: bold;" id="display-course">--分コース</div>
+        <div style="font-size: 48px; color: var(--dojo-black); font-weight: 900;">修行終了！</div>
+        <div id="result-date" style="font-size: 18px; color: #888; margin-top: 5px; font-weight: bold;"></div>
+        <div id="final-stats" style="font-size: 26px; font-weight: bold; margin: 15px 0;"></div>
+        <div class="comment-box" id="result-comment"></div><br>
+        <button class="big-btn" style="background: var(--secondary); box-shadow: 0 6px #1565C0;" onclick="location.reload()">もう一度 修行する</button>
+    </div>
+
+    <script>
+        let timeLeft = 0, initialTime = 0, score = 0, mistakes = 0;
+        let currentQ = null;
+        let gameActive = false, timerId = null, audioCtx = null;
+        
+        // ★ 重複を防ぐための「山札」配列
+        let deck = [];
+
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function playTone(freq, type, duration, vol=0.1) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+        function playClappers() {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            [0, 0.6].forEach(time => {
+                let osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+                osc.type = 'square'; osc.frequency.setValueAtTime(1200, now + time);
+                osc.frequency.exponentialRampToValueAtTime(800, now + time + 0.05);
+                gain.gain.setValueAtTime(0, now + time); gain.gain.linearRampToValueAtTime(0.3, now + time + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + time + 0.1);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(now + time); osc.stop(now + time + 0.15);
+            });
+        }
+
+        // --- 漢字データベース ---
+        // decoys（ひっかけ）は空でもOK。AIが勝手に同じタイプの答えから補完します。
+        const questionBank = [
+            // ① カタカナ → 漢字
+            { type: "あてはまる漢字は？", q: "【アイ】情をこめる", a: "愛" },
+            { type: "あてはまる漢字は？", q: "【アン】を出す", a: "案" },
+            { type: "あてはまる漢字は？", q: "【イ】下の通り", a: "以" },
+            { type: "あてはまる漢字は？", q: "【イ】服を着る", a: "衣" },
+            { type: "あてはまる漢字は？", q: "周りを【イ】む", a: "囲" },
+            { type: "あてはまる漢字は？", q: "【イ】腸薬", a: "胃" },
+            { type: "あてはまる漢字は？", q: "【イン】さつ機", a: "印" },
+            { type: "あてはまる漢字は？", q: "【エイ】語を話す", a: "英" },
+            { type: "あてはまる漢字は？", q: "光【エイ】に思う", a: "栄" },
+            { type: "あてはまる漢字は？", q: "食【エン】水", a: "塩" },
+            { type: "あてはまる漢字は？", q: "一【オク】円", a: "億" },
+            { type: "あてはまる漢字は？", q: "参【カ】する", a: "加" },
+            { type: "あてはまる漢字は？", q: "立派な【セイカ】", a: "果", decoys: ["課", "科", "化", "加"] },
+            { type: "あてはまる漢字は？", q: "金【カ】をひろう", a: "貨" },
+            { type: "あてはまる漢字は？", q: "放【カ】後", a: "課", decoys: ["果", "科", "化", "加"] },
+            { type: "あてはまる漢字は？", q: "【ガ】が出る", a: "芽" },
+            { type: "あてはまる漢字は？", q: "【カイ】造する", a: "改" },
+            { type: "あてはまる漢字は？", q: "【カイ】害虫", a: "害" },
+            { type: "あてはまる漢字は？", q: "市【ガイ】地", a: "街" },
+            { type: "あてはまる漢字は？", q: "【カク】駅停車", a: "各" },
+            { type: "あてはまる漢字は？", q: "目を【サ】ます", a: "覚", decoys: ["咲", "差", "早", "冷"] },
+            { type: "あてはまる漢字は？", q: "【カン】成する", a: "完" },
+            { type: "あてはまる漢字は？", q: "太い【カン】", a: "管", decoys: ["官", "館", "感", "寒"] },
+            { type: "あてはまる漢字は？", q: "【カン】所", a: "関", decoys: ["観", "完", "管", "官"] },
+            { type: "あてはまる漢字は？", q: "星の【カン】測", a: "観", decoys: ["関", "完", "管", "官"] },
+            { type: "あてはまる漢字は？", q: "【ガン】書を出す", a: "願" },
+            { type: "あてはまる漢字は？", q: "【キ】望する", a: "希" },
+            { type: "あてはまる漢字は？", q: "【キ】節の変わり目", a: "季", decoys: ["気", "期", "紀", "機"] },
+            { type: "あてはまる漢字は？", q: "【キ】念碑", a: "紀", decoys: ["季", "気", "期", "機"] },
+            { type: "あてはまる漢字は？", q: "【キ】びしい寒さ", a: "喜", decoys: ["季", "気", "期", "機"] }, // ※ひっかけ注意
+            { type: "あてはまる漢字は？", q: "国【キ】", a: "旗" },
+            { type: "あてはまる漢字は食【キ】", a: "器" },
+            { type: "あてはまる漢字は？", q: "飛行【キ】", a: "機", decoys: ["器", "期", "季", "気"] },
+            { type: "あてはまる漢字は？", q: "会【ギ】室", a: "議" },
+            { type: "あてはまる漢字は？", q: "意【ケン】を言う", a: "見" }, // 小1だが復習として
+            { type: "あてはまる漢字は？", q: "【ケン】康", a: "健", decoys: ["建", "検", "験", "券"] },
+            { type: "あてはまる漢字は？", q: "建【チク】", a: "築" },
+            { type: "あてはまる漢字は？", q: "辞【ショ】", a: "書" },
+            { type: "あてはまる漢字は？", q: "努力の【ケッ】晶", a: "結" },
+
+            // ② 漢字 → 読み（ひらがな）
+            { type: "正しい読み方は？", q: "家臣", a: "かしん" },
+            { type: "正しい読み方は？", q: "周囲", a: "しゅうい" },
+            { type: "正しい読み方は？", q: "努力", a: "どりょく" },
+            { type: "正しい読み方は？", q: "辞書", a: "じしょ" },
+            { type: "正しい読み方は？", q: "牧場", a: "ぼくじょう", decoys: ["まきば"] },
+            { type: "正しい読み方は？", q: "胃腸", a: "いちょう", decoys: ["いどう"] },
+            { type: "正しい読み方は？", q: "梅雨", a: "つゆ", decoys: ["ばいう", "うめあめ"] },
+            { type: "正しい読み方は？", q: "辞典", a: "じてん", decoys: ["じでん"] },
+            { type: "正しい読み方は？", q: "借金", a: "しゃっきん" },
+            { type: "正しい読み方は？", q: "粉末", a: "ふんまつ" },
+            { type: "正しい読み方は？", q: "陸地", a: "りくち" },
+            { type: "正しい読み方は？", q: "省略", a: "しょうりゃく" },
+            { type: "正しい読み方は？", q: "印鑑", a: "いんかん" },
+            { type: "正しい読み方は？", q: "成功", a: "せいこう" },
+            { type: "正しい読み方は？", q: "種類", a: "しゅるい" },
+            { type: "正しい読み方は？", q: "兆", a: "ちょう" },
+            { type: "正しい読み方は？", q: "灯", a: "あかり", decoys: ["ひ", "とう"] },
+            { type: "正しい読み方は？", q: "毒", a: "どく" },
+            { type: "正しい読み方は？", q: "熱", a: "ねつ" },
+            { type: "正しい読み方は？", q: "念", a: "ねん" },
+            { type: "正しい読み方は？", q: "敗北", a: "はいぼく" },
+            { type: "正しい読み方は？", q: "博物館", a: "はくぶつかん" },
+            { type: "正しい読み方は？", q: "必死", a: "ひっし" },
+            { type: "正しい読み方は？", q: "標識", a: "ひょうしき" },
+
+            // ③ 送り仮名
+            { type: "正しい送り仮名は？", q: "うけたまわる", a: "承る", decoys: ["承わる", "受たまわる"] },
+            { type: "正しい送り仮名は？", q: "こころみる", a: "試みる", decoys: ["試る", "試らみる"] },
+            { type: "正しい送り仮名は？", q: "はぶく", a: "省く", decoys: ["省引き", "省ぶ"] },
+            { type: "正しい送り仮名は？", q: "あつい（お茶）", a: "熱い", decoys: ["暑い", "厚い", "熱たい"] },
+            { type: "正しい送り仮名は？", q: "やしなう", a: "養う", decoys: ["養なう", "養わう"] },
+            { type: "正しい送り仮名は？", q: "おぎなう", a: "補う", decoys: ["補なう", "補わう"] },
+            { type: "正しい送り仮名は？", q: "きわめる", a: "極める", decoys: ["極る", "極まる"] },
+            { type: "正しい送り仮名は？", q: "いさむ", a: "勇む", decoys: ["勇める", "勇る"] },
+            { type: "正しい送り仮名は？", q: "たばねる", a: "束ねる", decoys: ["束る", "束ばねる"] },
+            { type: "正しい送り仮名は？", q: "やぶれる", a: "敗れる", decoys: ["敗る", "敗める"] },
+            { type: "正しい送り仮名は？", q: "つらなる", a: "連なる", decoys: ["連る", "連れる"] },
+            { type: "正しい送り仮名は？", q: "あさい", a: "浅い", decoys: ["浅さい", "浅たい"] },
+            { type: "正しい送り仮名は？", q: "なれる", a: "慣れる", decoys: ["慣る", "慣られる"] },
+            { type: "正しい送り仮名は？", q: "きそう", a: "競う", decoys: ["競そう", "競わう"] },
+            { type: "正しい送り仮名は？", q: "ととのえる", a: "整える", decoys: ["整る", "整のえる"] },
+
+            // ④ 同音異義語・似た漢字
+            { type: "正しい漢字は？", q: "工場で【キカイ】を動かす", a: "機械", decoys: ["機会", "器械", "奇怪"] },
+            { type: "正しい漢字は？", q: "絶好の【キカイ】", a: "機会", decoys: ["機械", "器械", "奇怪"] },
+            { type: "正しい漢字は？", q: "学校の【コウテイ】", a: "校庭", decoys: ["肯定", "皇帝", "公定"] },
+            { type: "正しい漢字は？", q: "【コウテイ】ペンギン", a: "皇帝", decoys: ["校庭", "肯定", "行程"] },
+            { type: "正しい漢字は？", q: "病気を【ナオ】す", a: "治", decoys: ["直", "尚", "値"] },
+            { type: "正しい漢字は？", q: "こわれた時計を【ナオ】す", a: "直", decoys: ["治", "尚", "置"] },
+            { type: "正しい漢字は？", q: "紙で【ツツ】む", a: "包", decoys: ["筒", "砲", "泡"] },
+            { type: "正しい漢字は？", q: "竹の【ツツ】", a: "筒", decoys: ["包", "砲", "泡"] },
+
+// --- ここから追加データ第1弾 ---
+            { type: "あてはまる漢字は？", q: "声をあげて【ナ】く", a: "泣", decoys: ["鳴", "無", "亡"] },
+            { type: "正しい読み方は？", q: "救急車", a: "きゅうきゅうしゃ", decoys: ["きゅきゅしゃ", "きゅうきゅしゃ", "きゅうきょうしゃ"] },
+            { type: "あてはまる漢字は？", q: "学校の【キュウショク】", a: "給食", decoys: ["休食", "急食", "求食", "球食"] },
+            { type: "正しい漢字は？", q: "手を【ア】げる", a: "挙", decoys: ["上", "揚", "明"] },
+            { type: "正しい読み方は？", q: "漁業", a: "ぎょぎょう", decoys: ["りょうぎょう", "ぎょきょう", "りょぎょう"] },
+            { type: "あてはまる漢字は？", q: "【キョウ】同で作業する", a: "共同", decoys: ["協同", "強同", "教同", "郷同"] },
+            { type: "あてはまる漢字は？", q: "力を合わせて【キョウ】力する", a: "協力", decoys: ["共力", "強力", "教力", "郷力"] },
+            { type: "正しい読み方は？", q: "望遠鏡", a: "ぼうえんきょう", decoys: ["ぼうえんきょ", "ぼんえんきょう", "もうえんきょう"] },
+            { type: "正しい送り仮名は？", q: "きそう", a: "競う", decoys: ["競そう", "競わう", "競る"] },
+            { type: "正しい読み方は？", q: "南極", a: "なんきょく", decoys: ["なんごく", "なんきき", "なんきょ", "なみきょく"] },
+            { type: "あてはまる漢字は？", q: "漢字の【クン】読み", a: "訓", decoys: ["君", "群", "軍", "郡"] },
+            { type: "あてはまる漢字は？", q: "【グン】隊", a: "軍", decoys: ["郡", "群", "訓", "君"] },
+            { type: "あてはまる漢字は？", q: "〇〇県〇〇【グン】", a: "郡", decoys: ["軍", "群", "訓", "君"] },
+            { type: "正しい読み方は？", q: "直径", a: "ちょっけい", decoys: ["ちょけい", "ちょっかく", "ちょくけい"] },
+            { type: "正しい漢字は？", q: "星【カタ】", a: "型", decoys: ["形", "方", "片"] },
+            { type: "あてはまる漢字は？", q: "【ケシキ】が良い", a: "景色", decoys: ["気色", "毛色", "木色"] },
+            { type: "正しい読み方は？", q: "欠席", a: "けっせき", decoys: ["けせき", "けつせき", "けってい"] },
+            { type: "あてはまる漢字は？", q: "リボンを【ムス】ぶ", a: "結", decoys: ["実", "束", "決"] },
+            { type: "正しい漢字は？", q: "家を【タ】てる", a: "建", decoys: ["立", "点", "絶"] },
+            { type: "あてはまる漢字は？", q: "理科の実【ケン】", a: "験", decoys: ["検", "健", "険", "建"] },
+            { type: "正しい送り仮名は？", q: "かためる", a: "固める", decoys: ["固る", "固ためる", "固れる"] },
+            { type: "正しい読み方は？", q: "好物", a: "こうぶつ", decoys: ["すきもの", "すきぶつ", "こうもつ"] },
+            { type: "あてはまる漢字は？", q: "天【コウ】", a: "候", decoys: ["効", "校", "光", "公"] },
+            { type: "正しい読み方は？", q: "航空機", a: "こうくうき", decoys: ["こくうき", "こうくき", "こうぐうき"] },
+            { type: "あてはまる漢字は？", q: "報【コク】", a: "告", decoys: ["国", "黒", "穀", "刻"] },
+            { type: "正しい読み方は？", q: "交差点", a: "こうさてん", decoys: ["こうさでん", "こさてん", "こうしゃてん"] },
+            { type: "あてはまる漢字は？", q: "野【サイ】", a: "菜", decoys: ["才", "細", "最", "祭"] },
+            { type: "正しい読み方は？", q: "最初", a: "さいしょ", decoys: ["さいそ", "さいしょう", "さっしょ"] },
+            { type: "あてはまる漢字は？", q: "木【ザイ】", a: "材", decoys: ["財", "在", "罪", "剤"] },
+            { type: "正しい読み方は？", q: "昨年", a: "さくねん", decoys: ["きのうねん", "さっねん", "さくでん"] },
+            { type: "正しい読み方は？", q: "千円札", a: "せんえんさつ", decoys: ["せんえんさ", "せんえんふだ", "せんえんざつ"] },
+            { type: "正しい送り仮名は？", q: "いんさつする", a: "印刷する", decoys: ["印札する", "印殺する", "印察する"] },
+            { type: "正しい読み方は？", q: "殺虫剤", a: "さっちゅうざい", decoys: ["さちゅうざい", "さつちゅうざい", "さっちゅざい"] },
+            { type: "あてはまる漢字は？", q: "警【サツ】", a: "察", decoys: ["殺", "札", "刷", "撮"] },
+            { type: "正しい読み方は？", q: "参加", a: "さんか", decoys: ["さんが", "さんきゃ", "しゃんか"] },
+            { type: "正しい読み方は？", q: "生産", a: "せいさん", decoys: ["しょうさん", "せいざん", "なまさん"] },
+            { type: "正しい送り仮名は？", q: "ちる", a: "散る", decoys: ["散じる", "散れる", "散める"] },
+            { type: "あてはまる漢字は？", q: "【ザン】念", a: "残", decoys: ["斬", "算", "散", "賛"] },
+            { type: "正しい読み方は？", q: "武士", a: "ぶし", decoys: ["ぶじ", "たけし", "ぶしゅ"] },
+            { type: "正しい読み方は？", q: "氏名", a: "しめい", decoys: ["うじめい", "じめい", "しな"] },
+            { type: "あてはまる漢字は？", q: "歴【シ】", a: "史", decoys: ["仕", "市", "士", "思"] },
+            { type: "正しい読み方は？", q: "司会", a: "しかい", decoys: ["じかい", "つかさい", "しがい"] },
+            { type: "あてはまる漢字は？", q: "【シ】験", a: "試", decoys: ["仕", "市", "紙", "史"] },
+            { type: "正しい読み方は？", q: "児童", a: "じどう", decoys: ["しどう", "じと", "じとう"] },
+            { type: "正しい漢字は？", q: "国を【オサ】める", a: "治", decoys: ["収", "納", "修"] },
+            { type: "あてはまる漢字は？", q: "【ジ】書", a: "辞", decoys: ["字", "事", "次", "自"] },
+            { type: "正しい読み方は？", q: "失敗", a: "しっぱい", decoys: ["しぱい", "しつはい", "しっはい"] },
+            // --- 追加データ第1弾 ここまで ---
+
+// --- ここから追加データ第2弾 ---
+            { type: "あてはまる漢字は？", q: "【ジュン】番に並ぶ", a: "順", decoys: ["準", "純", "巡"] },
+            { type: "あてはまる漢字は？", q: "【ハジ】めての経験", a: "初", decoys: ["始", "発", "端"] },
+            { type: "正しい読み方は？", q: "松の木", a: "まつのき", decoys: ["すきのき", "うめのき", "しょうのき"] },
+            { type: "あてはまる漢字は？", q: "声を出して【ワラ】う", a: "笑", decoys: ["咲", "和", "喜"] },
+            { type: "正しい読み方は？", q: "合唱", a: "がっしょう", decoys: ["がしょう", "がっしょ", "かっしょう"] },
+            { type: "あてはまる漢字は？", q: "パンを【ヤ】く", a: "焼", decoys: ["夜", "野", "屋"] },
+            { type: "あてはまる漢字は？", q: "動物の【ゾウ】", a: "象", decoys: ["像", "増", "造"] },
+            { type: "正しい送り仮名は？", q: "てらす", a: "照らす", decoys: ["照す", "照ららす", "照れる"] },
+            { type: "あてはまる漢字は？", q: "コンクールの【ショウ】状", a: "賞", decoys: ["勝", "商", "証"] },
+            { type: "あてはまる漢字は？", q: "【シン】号を守る", a: "信", decoys: ["新", "心", "進"] },
+            { type: "あてはまる漢字は？", q: "【キヨ】らかな心", a: "清", decoys: ["浄", "静", "潔"] },
+            { type: "正しい送り仮名は？", q: "しずか", a: "静か", decoys: ["静ずか", "静", "静かか"] },
+            { type: "あてはまる漢字は？", q: "座【セキ】にもどる", a: "席", decoys: ["石", "赤", "夕"] },
+            { type: "あてはまる漢字は？", q: "雪が【ツ】もる", a: "積", decoys: ["詰", "津", "都"] },
+            { type: "正しい読み方は？", q: "説明", a: "せつめい", decoys: ["せつめ", "せっめい", "ぜつめい"] },
+            { type: "あてはまる漢字は？", q: "試合で【タタカ】う", a: "戦", decoys: ["争", "競", "闘"] },
+            { type: "あてはまる漢字は？", q: "代表を【エラ】ぶ", a: "選", decoys: ["撰", "挙", "得"] },
+            { type: "あてはまる漢字は？", q: "天【ネン】ガス", a: "然", decoys: ["年", "念", "燃"] },
+            { type: "正しい読み方は？", q: "戦争", a: "せんそう", decoys: ["せんぞう", "せんしょ", "せんしょう"] },
+            { type: "あてはまる漢字は？", q: "荷物を【ソウ】庫に運ぶ", a: "倉", decoys: ["創", "想", "装"] },
+            { type: "正しい読み方は？", q: "鳥の巣", a: "とりのす", decoys: ["とりのそう", "とりのすう", "からす"] },
+            { type: "あてはまる漢字は？", q: "道路の右【ガワ】", a: "側", decoys: ["皮", "川", "代"] },
+            { type: "正しい送り仮名は？", q: "つづく", a: "続く", decoys: ["続づく", "続ずく", "続ぐ"] },
+            { type: "あてはまる漢字は？", q: "小学校を【ソツ】業する", a: "卒", decoys: ["率", "足", "祖"] },
+            { type: "正しい読み方は？", q: "子孫", a: "しそん", decoys: ["こまご", "しぞん", "しそう"] },
+            { type: "あてはまる漢字は？", q: "着物の【オビ】", a: "帯", decoys: ["帯び", "尾", "及"] },
+            { type: "あてはまる漢字は？", q: "探検【タイ】", a: "隊", decoys: ["体", "態", "退"] },
+            { type: "あてはまる漢字は？", q: "友達", a: "友達", decoys: ["友健", "友建", "友立"] },
+            { type: "正しい読み方は？", q: "簡単", a: "かんたん", decoys: ["かんだん", "かんた", "かんたんん"] },
+            { type: "あてはまる漢字は？", q: "本を【オ】く", a: "置", decoys: ["値", "直", "植"] },
+            { type: "あてはまる漢字は？", q: "【ナカ】間", a: "仲", decoys: ["中", "注", "宙"] },
+            { type: "あてはまる漢字は？", q: "お金を【チョ】金する", a: "貯", decoys: ["丁", "町", "庁"] },
+            { type: "あてはまる漢字は？", q: "背が【ヒク】い", a: "低", decoys: ["底", "邸", "抵"] },
+            { type: "あてはまる漢字は？", q: "海の【ソコ】", a: "底", decoys: ["低", "邸", "抵"] },
+            { type: "正しい読み方は？", q: "停止", a: "ていし", decoys: ["ていじ", "でいし", "てっし"] },
+            { type: "あてはまる漢字は？", q: "目【テキ】地", a: "的", decoys: ["敵", "滴", "適"] },
+            { type: "あてはまる漢字は？", q: "仕事を手【ツダ】う", a: "伝", decoys: ["転", "電", "田"] },
+            { type: "あてはまる漢字は？", q: "生【ト】会", a: "徒", decoys: ["都", "登", "度"] },
+            { type: "正しい読み方は？", q: "食堂", a: "しょくどう", decoys: ["しょくとう", "しょぐどう", "しょくど"] },
+            { type: "あてはまる漢字は？", q: "よく【ハタラ】く", a: "働", decoys: ["動", "重", "童"] },
+            { type: "正しい読み方は？", q: "特別", a: "とくべつ", decoys: ["どくべつ", "とっべつ", "とくへつ"] },
+            { type: "あてはまる漢字は？", q: "【トク】意なこと", a: "得", decoys: ["特", "徳", "毒"] },
+            { type: "あてはまる漢字は？", q: "夕【ハン】", a: "飯", decoys: ["反", "半", "板"] },
+            { type: "正しい送り仮名は？", q: "とぶ", a: "飛ぶ", decoys: ["飛る", "飛れる", "飛う"] },
+            { type: "あてはまる漢字は？", q: "参加【ヒ】", a: "費", decoys: ["比", "非", "悲"] },
+            { type: "あてはまる漢字は？", q: "道路の【ヒョウ】識", a: "標", decoys: ["票", "表", "評"] },
+            { type: "あてはまる漢字は？", q: "【フ】安な気持ち", a: "不", decoys: ["符", "布", "歩"] },
+            { type: "正しい読み方は？", q: "工夫", a: "くふう", decoys: ["こうふ", "こふう", "くふ"] },
+            { type: "あてはまる漢字は？", q: "気を【ツ】ける", a: "付", decoys: ["符", "府", "負"] },
+            { type: "あてはまる漢字は？", q: "京都【フ】", a: "府", decoys: ["符", "付", "不"] },
+            { type: "あてはまる漢字は？", q: "【フク】社長", a: "副", decoys: ["服", "福", "複"] },
+            { type: "正しい読み方は？", q: "兵隊", a: "へいたい", decoys: ["ひょうたい", "へだい", "へったい"] },
+            { type: "正しい送り仮名は？", q: "わかれる", a: "別れる", decoys: ["別る", "別かれる", "別えれる"] },
+            { type: "あてはまる漢字は？", q: "この【アタ】り", a: "辺", decoys: ["当", "宛", "中"] },
+            { type: "あてはまる漢字は？", q: "【ヘン】化する", a: "変", decoys: ["辺", "返", "編"] },
+            { type: "あてはまる漢字は？", q: "郵【ビン】局", a: "便", decoys: ["瓶", "敏", "勉"] },
+            { type: "あてはまる漢字は？", q: "【ホウ】律", a: "法", decoys: ["報", "豊", "放"] },
+            { type: "正しい読み方は？", q: "希望", a: "きぼう", decoys: ["きもう", "きぼ", "ぎぼう"] },
+            { type: "あてはまる漢字は？", q: "週【マツ】", a: "末", decoys: ["未", "待", "祭"] },
+            { type: "あてはまる漢字は？", q: "【ミ】来", a: "未", decoys: ["末", "味", "魅"] },
+            { type: "あてはまる漢字は？", q: "【マン】点", a: "満", decoys: ["万", "慢", "漫"] },
+            { type: "正しい読み方は？", q: "山脈", a: "さんみゃく", decoys: ["さんみゃ", "さんめく", "ざんみゃく"] },
+            { type: "あてはまる漢字は？", q: "国【ミン】", a: "民", decoys: ["眠", "明", "名"] },
+            { type: "正しい読み方は？", q: "無事", a: "ぶじ", decoys: ["むじ", "ぶし", "むこと"] },
+            { type: "あてはまる漢字は？", q: "【ヨウ】点をまとめる", a: "要", decoys: ["用", "洋", "葉"] },
+            { type: "正しい送り仮名は？", q: "あびる", a: "浴びる", decoys: ["浴る", "浴べる", "浴るる"] },
+            { type: "あてはまる漢字は？", q: "便【リ】な道具", a: "利", decoys: ["理", "裏", "離"] },
+            { type: "あてはまる漢字は？", q: "【ヨ】い結果", a: "良", decoys: ["善", "好", "代"] },
+            { type: "あてはまる漢字は？", q: "給【リョウ】", a: "料", decoys: ["量", "領", "両"] },
+            { type: "あてはまる漢字は？", q: "重さを【ハカ】る", a: "量", decoys: ["計", "測", "図"] },
+            { type: "あてはまる漢字は？", q: "指【ワ】", a: "輪", decoys: ["和", "話", "羽"] },
+            { type: "あてはまる漢字は？", q: "命【レイ】", a: "令", decoys: ["礼", "冷", "例"] },
+            { type: "正しい送り仮名は？", q: "つめたい", a: "冷たい", decoys: ["冷い", "冷めたい", "冷さい"] },
+            { type: "あてはまる漢字は？", q: "【タト】えば", a: "例", decoys: ["比", "建", "令"] },
+            { type: "正しい読み方は？", q: "歴史", a: "れきし", decoys: ["れぎし", "れきじ", "れきしゅ"] },
+            { type: "あてはまる漢字は？", q: "【ロウ】人", a: "老", decoys: ["労", "郎", "朗"] },
+            { type: "正しい読み方は？", q: "苦労", a: "くろう", decoys: ["ぐろう", "くろ", "くろお"] },
+            { type: "正しい読み方は？", q: "録音", a: "ろくおん", decoys: ["ろくね", "ろこん", "ろくお"] },
+            // --- 追加データ第2弾 ここまで ---
+
+// --- ここから追加データ第3弾（コンプリート用） ---
+            { type: "あてはまる漢字は？", q: "第一【イ】", a: "位", decoys: ["囲", "胃", "衣"] },
+            { type: "あてはまる漢字は？", q: "命を【スク】う", a: "救", decoys: ["求", "球", "急"] },
+            { type: "あてはまる漢字は？", q: "手【カガミ】", a: "鏡", decoys: ["境", "響", "驚"] },
+            { type: "あてはまる漢字は？", q: "成【コウ】する", a: "功", decoys: ["工", "公", "行"] },
+            { type: "あてはまる漢字は？", q: "千円【サツ】", a: "札", decoys: ["殺", "察", "刷"] },
+            { type: "あてはまる漢字は？", q: "名【サン】品", a: "産", decoys: ["算", "参", "散"] },
+            { type: "あてはまる漢字は？", q: "ひまわりの【タネ】", a: "種", decoys: ["類", "植", "苗"] },
+            { type: "あてはまる漢字は？", q: "お【イワ】い", a: "祝", decoys: ["呪", "兄", "悦"] },
+            { type: "正しい送り仮名は？", q: "となえる", a: "唱える", decoys: ["唱えるる", "唱る", "唱のえる"] },
+            { type: "あてはまる漢字は？", q: "家【シン】", a: "臣", decoys: ["身", "心", "信"] },
+            { type: "正しい漢字は？", q: "鳥の【ス】", a: "巣", decoys: ["果", "単", "栗"] },
+            { type: "正しい送り仮名は？", q: "あらそう", a: "争う", decoys: ["争そう", "争わう", "争る"] },
+            { type: "あてはまる漢字は？", q: "胃【チョウ】", a: "腸", decoys: ["町", "鳥", "頂"] },
+            { type: "あてはまる漢字は？", q: "辞【テン】", a: "典", decoys: ["店", "点", "天"] },
+            { type: "あてはまる漢字は？", q: "【ド】力する", a: "努", decoys: ["怒", "度", "土"] },
+            { type: "あてはまる漢字は？", q: "【ドク】キノコ", a: "毒", decoys: ["特", "得", "独"] },
+            { type: "あてはまる漢字は？", q: "【ハク】物館", a: "博", decoys: ["白", "泊", "薄"] },
+            { type: "あてはまる漢字は？", q: "【カナラ】ず行く", a: "必", decoys: ["心", "秘", "密"] },
+            { type: "あてはまる漢字は？", q: "工夫する【フウ】", a: "夫", decoys: ["符", "府", "付"] },
+            { type: "あてはまる漢字は？", q: "山【ミャク】", a: "脈", decoys: ["波", "派", "流"] },
+            { type: "あてはまる漢字は？", q: "【ルイ】語", a: "類", decoys: ["涙", "漏", "戻"] },
+            { type: "あてはまる漢字は？", q: "苦【ロウ】", a: "労", decoys: ["老", "郎", "朗"] },
+            { type: "あてはまる漢字は？", q: "【ロク】音する", a: "録", decoys: ["緑", "六", "陸"] },
+            { type: "あてはまる漢字は？", q: "【ハイ】北", a: "敗", decoys: ["貝", "買", "配"] },
+            { type: "あてはまる漢字は？", q: "気を【ウシナ】う", a: "失", decoys: ["忘", "亡", "落"] },
+            { type: "あてはまる漢字は？", q: "交【サ】点", a: "差", decoys: ["左", "査", "砂"] },
+            { type: "あてはまる漢字は？", q: "【タン】純", a: "単", decoys: ["短", "炭", "端"] },
+            { type: "あてはまる漢字は？", q: "【ボク】場", a: "牧", decoys: ["木", "僕", "目"] },
+            { type: "あてはまる漢字は？", q: "【ウメ】の花", a: "梅", decoys: ["海", "毎", "母"] },
+            { type: "あてはまる漢字は？", q: "一【チョウ】円", a: "兆", decoys: ["町", "頂", "鳥"] },
+            { type: "あてはまる漢字は？", q: "電【トウ】", a: "灯", decoys: ["島", "当", "等"] },
+            { type: "あてはまる漢字は？", q: "記【ネン】", a: "念", decoys: ["年", "粘", "燃"] },
+            { type: "あてはまる漢字は？", q: "【ム】事", a: "無", decoys: ["不", "否", "未"] },
+            { type: "あてはまる漢字は？", q: "【リク】上", a: "陸", decoys: ["六", "録", "緑"] }
+            // --- 追加データ第3弾 ここまで ---
+
+
+        ];
+
+        function generateProblem() {
+            // ★ 山札（deck）が空になったら、全問題をもう一度シャッフルして補充！
+            if (deck.length === 0) {
+                deck = [...questionBank];
+                deck.sort(() => Math.random() - 0.5);
+            }
+            
+            // 山札から1問引く
+            currentQ = deck.pop();
+            
+            document.getElementById('question-type').textContent = currentQ.type;
+            document.getElementById('question-text').textContent = currentQ.q;
+            makeChoices();
+        }
+
+        function makeChoices() {
+            let choices = [currentQ.a];
+            
+            // 1. 手動設定されたダミーがあれば優先して追加
+            if (currentQ.decoys) {
+                currentQ.decoys.forEach(d => { if (choices.length < 6) choices.push(d); });
+            }
+            
+            // 2. ★ AIによる自動ダミー補充
+            // 同じタイプ（読み問題なら他の読みの答え）からランダムに拾ってくる
+            let sameTypeBank = questionBank.filter(q => q.type === currentQ.type && q.a !== currentQ.a);
+            sameTypeBank.sort(() => Math.random() - 0.5); // シャッフル
+            
+            for (let i = 0; i < sameTypeBank.length; i++) {
+                if (choices.length >= 6) break;
+                if (!choices.includes(sameTypeBank[i].a)) {
+                    choices.push(sameTypeBank[i].a);
+                }
+            }
+
+            // 万が一6つに満たない時の安全装置
+            while(choices.length < 6) {
+                let randomItem = questionBank[Math.floor(Math.random() * questionBank.length)];
+                if(!choices.includes(randomItem.a)) choices.push(randomItem.a);
+            }
+
+            const grid = document.getElementById('choices-grid');
+            grid.innerHTML = '';
+            
+            // 選択肢をシャッフルして配置
+            choices.sort(() => Math.random() - 0.5).forEach(choiceText => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choiceText;
+                btn.onclick = () => checkAnswer(choiceText, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selected, btn) {
+            if (!gameActive || btn.classList.contains('wrong')) return;
+            if (selected === currentQ.a) {
+                score++;
+                playTone(660, 'sine', 0.1, 0.1); setTimeout(() => playTone(880, 'sine', 0.2, 0.1), 80);
+                document.getElementById('correct-count').textContent = score;
+                document.getElementById('feedback').textContent = "ナイス！からあげあげる！";
+                document.getElementById('feedback').style.color = "green";
+                generateProblem();
+            } else {
+                mistakes++;
+                playTone(150, 'sawtooth', 0.3, 0.1);
+                document.getElementById('incorrect-count').textContent = mistakes;
+                document.getElementById('feedback').textContent = "ファイト！がんばれ！";
+                document.getElementById('feedback').style.color = "red";
+                btn.classList.add('wrong');
+            }
+        }
+
+        function startGame(mins) {
+            initAudio();
+            document.getElementById('display-course').textContent = mins + "分コース";
+            initialTime = mins * 60; timeLeft = initialTime;
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            gameActive = true; score = 0; mistakes = 0;
+            document.getElementById('correct-count').textContent = "0";
+            document.getElementById('incorrect-count').textContent = "0";
+            document.getElementById('feedback').textContent = "";
+            
+            // ゲーム開始時に山札をリセット
+            deck = [];
+            generateProblem();
+            
+            if (timerId) clearInterval(timerId);
+            timerId = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60), s = timeLeft % 60;
+                document.getElementById('timer').textContent = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerId);
+            playClappers();
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'flex';
+            
+            const today = new Date();
+            const dateStr = `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`;
+            document.getElementById('result-date').textContent = dateStr;
+
+            document.getElementById('final-stats').textContent = `正解: ${score}問 / ミス: ${mistakes}回`;
+            
+            const accuracy = score / (score + mistakes || 1);
+            let comment = "";
+            if (accuracy >= 0.95 && score >= 15) comment = "【漢字マスター】<br>すばらしい！小４の漢字を完全に自分のものにしているね！";
+            else if (score >= 20) comment = "【スピードスター】<br>すごい速さ！その調子で読書をすればもっと語彙力があがるよ！";
+            else if (accuracy >= 0.9) comment = "【正確無比】<br>ミスがとても少ないね。送り仮名や同音異義語のひっかけに騙されない証拠だよ！";
+            else if (mistakes > 10) comment = "【不屈の心】<br>何度も間違えてもあきらめなかったね。間違えた漢字はノートに書いて復習だ！";
+            else comment = "【ナイスチャレンジ！】<br>修行おつかれさま！次はひっかけ問題に気をつけて、もっと高みを目指そう！";
+            document.getElementById('result-comment').innerHTML = comment;
+        }
+    </script>
+</body>
+</html>
